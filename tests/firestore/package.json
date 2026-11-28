@@ -1,0 +1,11 @@
+{
+  "name": "life-guide-firestore-tests",
+  "private": true,
+  "scripts": {
+    "test": "node --test family-sync.test.mjs"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase": "^12.19.0"
+  }
+}
