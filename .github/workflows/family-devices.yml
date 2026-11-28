@@ -1,0 +1,33 @@
+name: 가족 일정 수정과 음성 안내
+on:
+  push:
+    branches: [wk13/19-20-validation]
+    paths:
+      - 'app/**'
+      - 'firebase.test.json'
+      - '.github/family-devices.sh'
+      - '.github/workflows/family-devices.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  devices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --global firebase-tools@14.22.0
+      - run: sudo chmod a+rw /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          ram-size: 1536M
+          script: firebase emulators:exec --config firebase.test.json --project demo-life-guide --only auth,firestore 'bash .github/family-devices.sh'
