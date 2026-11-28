@@ -1,10 +1,11 @@
 set -euo pipefail
 first=$(adb devices | awk '/emulator-.*device$/{print $1;exit}')
-second=emulator-5580
-avd=$(adb -s "$first" emu avd name | head -1 | tr -d '\r')
-"$ANDROID_HOME/emulator/emulator" -avd "$avd" -read-only -port 5580 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 >/tmp/family-boot.log 2>&1 &
-trap 'adb -s "$second" emu kill || true' EXIT
+second=emulator-5556
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+manager=$(find "$ANDROID_HOME/cmdline-tools" -name avdmanager | head -1)
+echo no | "$manager" create avd -n family --package 'system-images;android-30;default;x86_64'
+"$ANDROID_HOME/emulator/emulator" -avd family -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 -partition-size 2048 >/tmp/family-boot.log 2>&1 &
+trap 'tail -25 /tmp/family-boot.log; adb -s "$second" emu kill || true' EXIT
 timeout 180 adb -s "$second" wait-for-device
 for attempt in {1..180}; do
   if [[ $(adb -s "$second" shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi
