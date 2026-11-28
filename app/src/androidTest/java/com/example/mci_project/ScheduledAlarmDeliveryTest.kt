@@ -57,18 +57,18 @@ class ScheduledAlarmDeliveryTest {
             // Activity를 실행하지 않은 상태에서 OS 예약 알림의 전달을 관찰.
             val deadline = SystemClock.elapsedRealtime() +
                 (due.timeInMillis - System.currentTimeMillis()).coerceAtLeast(0L) + 25_000L
-            var delivered = false
+            var postedAt: Long? = null
             while (SystemClock.elapsedRealtime() < deadline) {
-                if (manager.activeNotifications.any { it.tag == "device:$id" }) {
-                    delivered = true
-                    break
-                }
+                postedAt = manager.activeNotifications.firstOrNull { it.tag == "device:$id" }?.postTime
+                if (postedAt != null) break
                 SystemClock.sleep(400)
             }
             assertTrue(
                 "예약 시각 이후에도 생활 일정 알림이 나타나지 않았습니다. 권한·배터리 제한·수신기를 확인하세요.",
-                delivered
+                postedAt != null
             )
+            val delayMs = requireNotNull(postedAt) - due.timeInMillis
+            assertTrue("예약 시각 대비 알림 게시 차이: ${delayMs}ms", delayMs in 0L..25_000L)
         } finally {
             Reminders.cancel(context, id)
             store.remove(id)
