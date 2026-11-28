@@ -108,8 +108,11 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         val exact = Reminders.canBeExact(this)
         if (exact && !wasExact) {
-            store.all().forEach { Reminders.schedule(this, it) }
-            cloudOwner?.let { uid -> localStatus.all().forEach { Reminders.schedule(this, it, uid) } }
+            for (item in store.all()) Reminders.schedule(this, item)
+            val owner = cloudOwner
+            if (owner != null) {
+                for (item in localStatus.all()) Reminders.schedule(this, item, owner)
+            }
         }
         wasExact = exact
         render()
@@ -289,10 +292,14 @@ class MainActivity : AppCompatActivity() {
         }
         form.addView(label("일정 이름", 17, bold = true))
         form.addView(title)
-        var day = existing?.date?.let(::dayFromKey) ?: Calendar.getInstance()
-        var minutes = existing?.minutes ?: Calendar.getInstance().apply { add(Calendar.MINUTE, 10) }.let {
-            if (dayKey(it) != dayKey(day)) day = it
-            it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE)
+        var day = Calendar.getInstance()
+        var minutes: Int
+        if (existing == null) {
+            day.add(Calendar.MINUTE, 10)
+            minutes = day.get(Calendar.HOUR_OF_DAY) * 60 + day.get(Calendar.MINUTE)
+        } else {
+            day = dayFromKey(existing.date)
+            minutes = existing.minutes
         }
         val dateButton = button(formatDate("yyyy년 M월 d일", day)) {}
         dateButton.setOnClickListener {
@@ -549,8 +556,9 @@ class MainActivity : AppCompatActivity() {
         val city = weather.city
         val cached = weather.cached(city)
         showWeatherState()
-        if (weatherLoading || (!force && (weatherFailed ||
-            (cached != null && System.currentTimeMillis() - cached.fetchedAt < 15 * 60_000L)))) return
+        if (weatherLoading) return
+        val recentlyUpdated = cached != null && System.currentTimeMillis() - cached.fetchedAt < 15 * 60_000L
+        if (!force && (weatherFailed || recentlyUpdated)) return
         weatherLoading = true
         weatherFailed = false
         showWeatherState()

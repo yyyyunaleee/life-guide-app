@@ -132,13 +132,14 @@ internal object Reminders {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
                 val uid = FirebaseLifeSchedules.uid(context)
-                val owners = listOfNotNull(uid).map<String, String?> { it } + listOf(null)
-                owners.forEach { owner ->
-                    ScheduleStore(context, owner).all().forEach {
-                        cancel(context, it.id, owner)
-                        schedule(context, it, owner)
+                fun restoreAlarms(owner: String?) {
+                    for (item in ScheduleStore(context, owner).all()) {
+                        cancel(context, item.id, owner)
+                        schedule(context, item, owner)
                     }
                 }
+                if (uid != null) restoreAlarms(uid)
+                restoreAlarms(null)
             }
             FIRE, CONFIRM, PAUSE -> {
                 val owner = intent.getStringExtra(OWNER)

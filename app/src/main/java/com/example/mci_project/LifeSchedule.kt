@@ -106,7 +106,9 @@ internal class ScheduleStore(context: Context, owner: String? = null) {
     }
 
     fun replace(schedules: List<LifeSchedule>) {
-        prefs.edit().putString("schedules", JSONArray(schedules.map { it.toJson() }).toString()).apply()
+        val saved = JSONArray()
+        for (schedule in schedules) saved.put(schedule.toJson())
+        prefs.edit().putString("schedules", saved.toString()).apply()
     }
 
     fun pauseReminder(id: String) { prefs.edit().putBoolean("paused:$id", true).apply() }

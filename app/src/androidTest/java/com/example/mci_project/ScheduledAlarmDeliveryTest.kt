@@ -1,6 +1,7 @@
 package com.example.mci_project
 
 import android.app.NotificationManager
+import android.os.Build
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -67,6 +68,14 @@ class ScheduledAlarmDeliveryTest {
                 "예약 시각 이후에도 생활 일정 알림이 나타나지 않았습니다. 권한·배터리 제한·수신기를 확인하세요.",
                 postedAt != null
             )
+            val posted = manager.activeNotifications.single { it.tag == "device:$id" }
+            val notification = posted.notification
+            assertTrue("알림 내용에 일정 이름이 필요합니다.",
+                notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().contains(item.title))
+            if (Build.VERSION.SDK_INT >= 26) {
+                val channel = manager.getNotificationChannel(notification.channelId)
+                assertTrue("알림 채널에 소리가 설정되어야 합니다.", channel?.sound != null)
+            }
             val delayMs = requireNotNull(postedAt) - due.timeInMillis
             assertTrue("예약 시각 대비 알림 게시 차이: ${delayMs}ms", delayMs in 0L..25_000L)
         } finally {

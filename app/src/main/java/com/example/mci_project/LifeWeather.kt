@@ -21,7 +21,13 @@ internal class LifeWeather(context: Context) {
     private val prefs = context.getSharedPreferences("life_weather", Context.MODE_PRIVATE)
 
     var city: WeatherCity
-        get() = WeatherCity.entries.firstOrNull { it.name == prefs.getString("city", null) } ?: WeatherCity.SEOUL
+        get() {
+            val savedName = prefs.getString("city", null)
+            for (city in WeatherCity.entries) {
+                if (city.name == savedName) return city
+            }
+            return WeatherCity.SEOUL
+        }
         set(value) { prefs.edit().putString("city", value.name).apply() }
 
     fun cached(city: WeatherCity): Reading? {

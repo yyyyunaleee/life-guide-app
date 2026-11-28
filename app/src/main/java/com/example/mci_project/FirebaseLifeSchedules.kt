@@ -22,10 +22,15 @@ internal class FirebaseLifeSchedules(app: FirebaseApp, elderUid: String) {
             when {
                 error != null -> result(null, "가족 일정을 열 수 없어요. 연결과 공유 권한을 확인해 주세요.")
                 snapshot == null || snapshot.metadata.isFromCache -> Unit
-                else -> runCatching { decode(snapshot) }.fold(
-                    { result(it, null) },
-                    { result(null, "일정 정보를 읽을 수 없어요.") }
-                )
+                else -> {
+                    val schedules = try {
+                        decode(snapshot)
+                    } catch (error: Exception) {
+                        result(null, "일정 정보를 읽을 수 없어요.")
+                        return@addSnapshotListener
+                    }
+                    result(schedules, null)
+                }
             }
         }
 
