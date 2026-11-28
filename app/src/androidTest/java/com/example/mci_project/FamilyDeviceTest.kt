@@ -28,6 +28,9 @@ class FamilyDeviceTest {
     private val args = InstrumentationRegistry.getArguments()
     private val due = Calendar.getInstance().apply { timeInMillis = args.getString("due")!!.toLong() }
     private val time = "%02d:%02d".format(due.get(Calendar.HOUR_OF_DAY), due.get(Calendar.MINUTE))
+    // 가족이 수정하기 전에는 알림이 30분 뒤로 예약되어 있다.
+    private val updatedMinutes = due.get(Calendar.HOUR_OF_DAY) * 60 + due.get(Calendar.MINUTE)
+    private val originalMinutes = (updatedMinutes + 30) % (24 * 60)
     private val elderId = args.getString("elder")!!
     private val familyId = args.getString("family")!!
 
@@ -61,7 +64,7 @@ class FamilyDeviceTest {
         val owner = db.collection("lifeGuideUsers").document(elderId)
         Tasks.await(owner.collection("scheduleEditors").document(familyId).set(mapOf("active" to true)))
         Tasks.await(owner.collection("schedules").document("walk").set(mapOf(
-            "title" to "산책 준비", "date" to dayKey(due), "minutes" to (due.get(Calendar.HOUR_OF_DAY)*60 + due.get(Calendar.MINUTE) + 30) % 1440,
+            "title" to "산책 준비", "date" to dayKey(due), "minutes" to originalMinutes,
             "steps" to listOf("외투를 입어요"), "repeat" to "DAILY", "reminder" to true)))
         ActivityScenario.launch(MainActivity::class.java).use {
             waitForText("산책 준비")
@@ -92,8 +95,8 @@ class FamilyDeviceTest {
             waitForText("산책 준비")
             onView(withText("수정")).perform(scrollTo(), click())
             onView(withHint("예: 산책")).perform(replaceText("저녁 산책"), closeSoftKeyboard())
-            val original = (due.get(Calendar.HOUR_OF_DAY)*60 + due.get(Calendar.MINUTE) + 30) % 1440
-            onView(withText("%02d:%02d".format(original/60,original%60))).perform(scrollTo(), click())
+            val originalTime = "%02d:%02d".format(originalMinutes / 60, originalMinutes % 60)
+            onView(withText(originalTime)).perform(scrollTo(), click())
             onView(isAssignableFrom(TimePicker::class.java)).perform(object : ViewAction {
                 override fun getDescription() = "검증할 시각 선택"
                 override fun getConstraints() = isAssignableFrom(TimePicker::class.java)

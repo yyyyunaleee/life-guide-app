@@ -58,17 +58,20 @@ class ScheduledAlarmDeliveryTest {
             // Activity를 실행하지 않은 상태에서 OS 예약 알림의 전달을 관찰.
             val deadline = SystemClock.elapsedRealtime() +
                 (due.timeInMillis - System.currentTimeMillis()).coerceAtLeast(0L) + 25_000L
-            var postedAt: Long? = null
+            var posted: android.service.notification.StatusBarNotification? = null
             while (SystemClock.elapsedRealtime() < deadline) {
-                postedAt = manager.activeNotifications.firstOrNull { it.tag == "device:$id" }?.postTime
-                if (postedAt != null) break
+                for (notification in manager.activeNotifications) {
+                    if (notification.tag == "device:$id") {
+                        posted = notification
+                        break
+                    }
+                }
+                if (posted != null) break
                 SystemClock.sleep(400)
             }
-            assertTrue(
-                "예약 시각 이후에도 생활 일정 알림이 나타나지 않았습니다. 권한·배터리 제한·수신기를 확인하세요.",
-                postedAt != null
-            )
-            val posted = manager.activeNotifications.single { it.tag == "device:$id" }
+            if (posted == null) {
+                throw AssertionError("예약 시각 이후에도 생활 일정 알림이 나타나지 않았습니다.")
+            }
             val notification = posted.notification
             assertTrue("알림 내용에 일정 이름이 필요합니다.",
                 notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().contains(item.title))
@@ -76,7 +79,7 @@ class ScheduledAlarmDeliveryTest {
                 val channel = manager.getNotificationChannel(notification.channelId)
                 assertTrue("알림 채널에 소리가 설정되어야 합니다.", channel?.sound != null)
             }
-            val delayMs = requireNotNull(postedAt) - due.timeInMillis
+            val delayMs = posted.postTime - due.timeInMillis
             assertTrue("예약 시각 대비 알림 게시 차이: ${delayMs}ms", delayMs in 0L..25_000L)
         } finally {
             Reminders.cancel(context, id)

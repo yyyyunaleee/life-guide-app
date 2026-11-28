@@ -46,12 +46,16 @@ internal class FirebaseLifeSchedules(app: FirebaseApp, elderUid: String) {
         collection.document(id).delete().addOnCompleteListener { onResult(it.isSuccessful) }
     }
 
-    private fun decode(snapshot: QuerySnapshot): List<LifeSchedule> = snapshot.documents.map { doc ->
-        val data = requireNotNull(doc.data)
-        LifeSchedule.fromJson(JSONObject(data).apply {
-            put("id", doc.id)
-            put("steps", JSONArray(data.getValue("steps") as List<*>))
-        })
+    private fun decode(snapshot: QuerySnapshot): List<LifeSchedule> {
+        val schedules = mutableListOf<LifeSchedule>()
+        for (document in snapshot.documents) {
+            val data = requireNotNull(document.data)
+            val json = JSONObject(data)
+            json.put("id", document.id)
+            json.put("steps", JSONArray(data.getValue("steps") as List<*>))
+            schedules.add(LifeSchedule.fromJson(json))
+        }
+        return schedules
     }
 
     companion object {
@@ -60,6 +64,9 @@ internal class FirebaseLifeSchedules(app: FirebaseApp, elderUid: String) {
         fun app(context: Context): FirebaseApp? =
             FirebaseApp.getApps(context).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
 
-        fun uid(context: Context): String? = app(context)?.let { FirebaseAuth.getInstance(it).currentUser?.uid }
+        fun uid(context: Context): String? {
+            val firebase = app(context) ?: return null
+            return FirebaseAuth.getInstance(firebase).currentUser?.uid
+        }
     }
 }

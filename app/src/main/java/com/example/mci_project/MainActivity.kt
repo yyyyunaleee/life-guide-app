@@ -191,9 +191,17 @@ class MainActivity : AppCompatActivity() {
         val mirror = ScheduleStore(this, uid)
         val old = mirror.all().associateBy { it.id }
         val received = items.associateBy { it.id }
-        old.values.filter { received[it.id] != it }.forEach { Reminders.cancel(this, it.id, uid) }
+        for (schedule in old.values) {
+            if (received[schedule.id] != schedule) {
+                Reminders.cancel(this, schedule.id, uid)
+            }
+        }
         mirror.replace(items)
-        items.filter { old[it.id] != it }.forEach { Reminders.schedule(this, it, uid) }
+        for (schedule in items) {
+            if (old[schedule.id] != schedule) {
+                Reminders.schedule(this, schedule, uid)
+            }
+        }
     }
 
     private fun render() {
@@ -319,16 +327,19 @@ class MainActivity : AppCompatActivity() {
         form.addView(timeButton)
         form.addView(label("반복", 17, bold = true), spacing(6))
         val repeat = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
-        val repeatChoices = Repeat.entries.associateWith { option ->
-            RadioButton(this).apply {
-                id = View.generateViewId()
-                text = option.label
-                textSize = 17f
-                minimumHeight = dp(48)
-                repeat.addView(this, RadioGroup.LayoutParams(0, -2, 1f))
-            }.id
+        val repeatChoices = mutableMapOf<Int, Repeat>()
+        for (option in Repeat.entries) {
+            val button = RadioButton(this)
+            button.id = View.generateViewId()
+            button.text = option.label
+            button.textSize = 17f
+            button.minimumHeight = dp(48)
+            repeat.addView(button, RadioGroup.LayoutParams(0, -2, 1f))
+            repeatChoices[button.id] = option
+            if (option == (existing?.repeat ?: Repeat.ONCE)) {
+                repeat.check(button.id)
+            }
         }
-        repeat.check(repeatChoices.getValue(existing?.repeat ?: Repeat.ONCE))
         form.addView(repeat)
         form.addView(label("단계 안내 · 한 줄에 하나씩", 17, bold = true), spacing(6))
         val steps = EditText(this).apply {
@@ -364,7 +375,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 val saved = LifeSchedule(
                     existing?.id ?: UUID.randomUUID().toString(), name, dayKey(day), minutes,
-                    repeatChoices.entries.first { it.value == repeat.checkedRadioButtonId }.key, instructions, reminder.isChecked
+                    repeatChoices.getValue(repeat.checkedRadioButtonId), instructions, reminder.isChecked
                 )
                 if (saved.reminder && saved.nextAlarm(System.currentTimeMillis()) == null) {
                     message("알림을 받으려면 지금보다 나중 시간을 선택해 주세요.")

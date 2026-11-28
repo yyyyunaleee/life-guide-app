@@ -63,11 +63,15 @@ internal data class LifeSchedule(
 
     companion object {
         fun fromJson(obj: JSONObject): LifeSchedule {
-            val steps = obj.getJSONArray("steps")
+            val savedSteps = obj.getJSONArray("steps")
+            val steps = mutableListOf<String>()
+            for (index in 0 until savedSteps.length()) {
+                steps.add(savedSteps.getString(index))
+            }
             return LifeSchedule(
                 obj.getString("id"), obj.getString("title"), obj.getString("date"),
                 obj.getInt("minutes"), Repeat.valueOf(obj.getString("repeat")),
-                List(steps.length()) { steps.getString(it) }, obj.getBoolean("reminder")
+                steps, obj.getBoolean("reminder")
             )
         }
     }
@@ -93,7 +97,11 @@ internal class ScheduleStore(context: Context, owner: String? = null) {
 
     fun all(): List<LifeSchedule> {
         val data = JSONArray(prefs.getString("schedules", "[]"))
-        return List(data.length()) { LifeSchedule.fromJson(data.getJSONObject(it)) }
+        val schedules = mutableListOf<LifeSchedule>()
+        for (index in 0 until data.length()) {
+            schedules.add(LifeSchedule.fromJson(data.getJSONObject(index)))
+        }
+        return schedules
     }
 
     fun put(schedule: LifeSchedule) {

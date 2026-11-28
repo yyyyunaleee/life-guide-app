@@ -88,7 +88,9 @@ internal object Reminders {
         if (!item.reminder || trigger <= 0L || item.nextAlarm(trigger - 1) != trigger) return
         schedule(context, item, owner, maxOf(trigger, now))
         val day = dayKey(Calendar.getInstance().apply { timeInMillis = trigger })
-        if (day != dayKey(Calendar.getInstance()) || ScheduleStore(context, owner).let { it.isDone(item.id, day) || it.isPaused(item.id) }) return
+        if (day != dayKey(Calendar.getInstance())) return
+        val status = ScheduleStore(context, owner)
+        if (status.isDone(item.id, day) || status.isPaused(item.id)) return
         show(context, item, day, owner)
     }
 
