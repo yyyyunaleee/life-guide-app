@@ -1,7 +1,7 @@
 name: 가족 일정 수정과 음성 안내
 on:
   push:
-    branches: [wk13/19-20-validation]
+    branches: [wk13/19-20-validation, wk14/java]
     paths:
       - 'app/**'
       - 'firebase.test.json'

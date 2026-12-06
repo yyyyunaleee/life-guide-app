@@ -2,9 +2,9 @@
 
 ## 현재 코드에서 확인한 사항
 
-- `MainActivity.kt`: 단계별 화면에서 `다시 듣기` 버튼으로 한국어 TTS 재생. 다음·이전 단계 이동 시 자동 음성 재생은 아직 없음.
-- `FirebaseLifeSchedules.kt`: 어르신 UID를 기준으로 `lifeGuideUsers/{elderUid}/schedules`의 Firestore 실시간 구독·저장·삭제.
-- `MainActivity.kt`: 어르신 계정에서 서버 변경을 수신하면 로컬 일정 및 예약 알림을 갱신.
+- `MainActivity.java`: 단계별 화면에서 `다시 듣기` 버튼으로 한국어 TTS 재생. 다음·이전 단계 이동 시 자동 음성 재생은 아직 없음.
+- `FirebaseLifeSchedules.java`: 어르신 UID를 기준으로 `lifeGuideUsers/{elderUid}/schedules`의 Firestore 실시간 구독·저장·삭제.
+- `MainActivity.java`: 어르신 계정에서 서버 변경을 수신하면 로컬 일정 및 예약 알림을 갱신.
 - `life-guide.firestore.rules`: 어르신 동의로 `scheduleEditors/{familyUid}`에 `active: true`가 설정된 가족만 일정 읽기/쓰기 허용.
 - `LIFE_GUIDE_FIREBASE.md`: 팀 로그인·가족 연결 코드와 합쳐야 하는 설정 및 호출 예시.
 

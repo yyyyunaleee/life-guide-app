@@ -1,7 +1,7 @@
 name: 생활 일정 알림 검증
 on:
   push:
-    branches: [wk13/19-20-validation]
+    branches: [wk13/19-20-validation, wk14/java]
   workflow_dispatch:
 permissions:
   contents: read
