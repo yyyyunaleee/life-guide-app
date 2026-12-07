@@ -13,6 +13,9 @@ run_test() {
 adb shell pm revoke "$pkg" android.permission.POST_NOTIFICATIONS
 run_test -e class "$pkg.AlarmExceptionTest#deniedPermissionBlocksNotification"
 adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
+# 사용자가 알림을 허용한 상태를 설정하고 Android가 설정을 저장할 시간을 준다.
+adb shell pm set-permission-flags "$pkg" android.permission.POST_NOTIFICATIONS user-set
+sleep 30
 # 분 단위 일정이므로, 재부팅할 시간을 남기고 예약한다.
 due=$(( ($(adb shell date +%s | tr -d '\r') / 60 + 4) * 60 ))
 run_test -e due "$((due * 1000))" -e class "$pkg.AlarmExceptionTest#prepareScheduleForRestart"
@@ -27,6 +30,7 @@ if [[ "$scenario" != close ]]; then
     sleep 1
   done
   adb shell input keyevent 82
+  adb shell dumpsys package "$pkg" | grep -F "android.permission.POST_NOTIFICATIONS: granted=true"
 fi
 # 일반 종료 뒤 백그라운드 프로세스도 없어진 상태에서 예약 알림을 기다린다.
 if [[ "$scenario" != reboot ]]; then
