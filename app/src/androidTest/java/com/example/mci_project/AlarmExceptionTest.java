@@ -21,6 +21,8 @@ public class AlarmExceptionTest {
     assertTrue(Reminders.canNotify(context));
     assertTrue(Reminders.canBeExact(context));
     new ScheduleStore(context).put(item);
+    // 테스트가 끝나면 프로세스가 바로 종료되므로 앞선 일정 저장이 끝날 때까지 기다린다.
+    assertTrue(context.getSharedPreferences("life_guide", Context.MODE_PRIVATE).edit().commit());
     Reminders.schedule(context, item);
   }
 
