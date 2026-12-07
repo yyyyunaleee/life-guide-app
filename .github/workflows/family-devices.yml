@@ -5,6 +5,7 @@ on:
     paths:
       - 'app/**'
       - 'firebase.test.json'
+      - 'settings.gradle'
       - '.github/family-devices.sh'
       - '.github/workflows/family-devices.yml'
   workflow_dispatch:
