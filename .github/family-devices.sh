@@ -48,4 +48,4 @@ run_test "$second" familyEditsSchedule
 wait "$elder_test"
 
 adb -s "$first" shell am instrument -w -r -e class "$pkg.FamilyPermissionTest" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" | tee /tmp/family-permissions.txt
-test "$(tr -d '\r' </tmp/family-permissions.txt | grep -cx 'INSTRUMENTATION_STATUS_CODE: 0')" = 2
+test "$(tr -d '\r' </tmp/family-permissions.txt | grep -cx 'INSTRUMENTATION_STATUS_CODE: 0')" = 3

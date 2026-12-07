@@ -56,7 +56,7 @@ public class FamilyPermissionTest {
   private void assertDenied(Task<?> operation) throws Exception {
     try {
       Tasks.await(operation, 30, TimeUnit.SECONDS);
-      fail("연결 동의 전에는 접근이 차단되어야 합니다.");
+      fail("권한이 없는 가족의 요청이 허용되었습니다.");
     } catch (ExecutionException error) {
       assertTrue(error.getCause() instanceof FirebaseFirestoreException);
       assertEquals(
@@ -99,6 +99,18 @@ public class FamilyPermissionTest {
     } finally {
       listener.remove();
     }
+  }
+
+  @Test
+  public void familyLosesAccessAfterConsentIsRemoved() throws Exception {
+    Tasks.await(consent.set(Collections.singletonMap("active", true)), 30, TimeUnit.SECONDS);
+    Tasks.await(familySchedule.update("title", "오전 산책"), 30, TimeUnit.SECONDS);
+    assertEquals("오전 산책", Tasks.await(familySchedule.get(Source.SERVER), 30, TimeUnit.SECONDS).getString("title"));
+
+    Tasks.await(consent.delete(), 30, TimeUnit.SECONDS);
+    assertDenied(familySchedule.get(Source.SERVER));
+    assertDenied(familySchedule.update("title", "저녁 산책"));
+    assertEquals("오전 산책", Tasks.await(elderSchedule.get(Source.SERVER), 30, TimeUnit.SECONDS).getString("title"));
   }
 
   @After

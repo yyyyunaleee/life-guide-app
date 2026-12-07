@@ -1,0 +1,39 @@
+set -eu
+pkg=com.example.mci_project
+runner="$pkg.test/androidx.test.runner.AndroidJUnitRunner"
+./gradlew :app:installDebug :app:installDebugAndroidTest
+adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
+adb shell appops set "$pkg" SCHEDULE_EXACT_ALARM allow
+run_test() {
+  adb shell am instrument -w -r "$@" "$runner" | tee /tmp/alarm-test.txt
+  grep -qx 'INSTRUMENTATION_STATUS_CODE: 0' <(tr -d '\r' </tmp/alarm-test.txt)
+}
+# 분 단위 일정이므로, 재부팅할 시간을 남기고 예약한다.
+due=$(( ($(adb shell date +%s | tr -d '\r') / 60 + 4) * 60 ))
+run_test -e due "$((due * 1000))" -e class "$pkg.AlarmExceptionTest#prepareScheduleForRestart"
+adb shell am start -W -n "$pkg/.MainActivity"
+adb shell input keyevent KEYCODE_BACK
+adb reboot
+timeout 120 adb wait-for-device
+for attempt in {1..120}; do
+  if [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi
+  sleep 1
+done
+adb shell input keyevent 82
+# 일반 종료 뒤 백그라운드 프로세스도 없어진 상태에서 예약 알림을 기다린다.
+adb shell am start -W -n "$pkg/.MainActivity"
+adb shell input keyevent KEYCODE_BACK
+sleep 3
+adb shell am kill "$pkg"
+sleep 2
+test -z "$(adb shell pidof "$pkg" || true)"
+now=$(adb shell date +%s | tr -d '\r')
+test "$now" -lt "$due"
+sleep "$((due - now))"
+for attempt in {1..25}; do
+  if adb shell cmd notification list | grep -F 'device:restart-test'; then break; fi
+  sleep 1
+done
+adb shell cmd notification list | grep -F 'device:restart-test'
+adb shell pm revoke "$pkg" android.permission.POST_NOTIFICATIONS
+run_test -e class "$pkg.AlarmExceptionTest#deniedPermissionBlocksNotification"
