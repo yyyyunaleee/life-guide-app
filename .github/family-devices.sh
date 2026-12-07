@@ -31,7 +31,7 @@ create_user() {
 }
 elder=$(create_user elder)
 family=$(create_user family)
-due=$(( ($(date +%s) / 60 + 3) * 60000 ))
+due=$(( ($(date +%s) / 60 + 4) * 60000 ))
 run_test() {
   adb -s "$1" shell am instrument -w -r -e elder "$elder" -e family "$family" -e due "$due" -e class "$pkg.FamilyDeviceTest#$2" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" | tee "/tmp/$2.txt"
   grep -qx 'INSTRUMENTATION_STATUS_CODE: 0' <(tr -d '\r' <"/tmp/$2.txt")

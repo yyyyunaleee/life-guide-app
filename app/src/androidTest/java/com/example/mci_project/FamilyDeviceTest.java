@@ -37,7 +37,7 @@ public class FamilyDeviceTest {
     due.setTimeInMillis(Long.parseLong(args.getString("due")));
     int minutes = due.get(Calendar.HOUR_OF_DAY) * 60 + due.get(Calendar.MINUTE);
     time = LifeSchedule.timeLabel(minutes);
-    originalMinutes = (minutes + 30) % (24 * 60);
+    originalMinutes = (minutes + 1439) % (24 * 60);
     elderId = args.getString("elder");
     familyId = args.getString("family");
   }
@@ -88,7 +88,9 @@ public class FamilyDeviceTest {
             .set(Collections.singletonMap("active", true)));
     Map<String, Object> data = new HashMap<>();
     data.put("title", "산책 준비");
-    data.put("date", LifeSchedule.dayKey(due));
+    Calendar original = (Calendar) due.clone();
+    original.add(Calendar.MINUTE, -1);
+    data.put("date", LifeSchedule.dayKey(original));
     data.put("minutes", originalMinutes);
     data.put("steps", Collections.singletonList("외투를 입어요"));
     data.put("repeat", "DAILY");
@@ -96,31 +98,35 @@ public class FamilyDeviceTest {
     Tasks.await(owner.collection("schedules").document("walk").set(data));
     try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
       waitForText("산책 준비");
-      Log.i("LifeDeviceTest", "ELDER_READY");
-      waitForText("저녁 산책", 90);
-      waitForText(time);
-      onView(withText("안내 시작")).perform(scrollTo(), click());
-      onView(withText("다시 듣기")).perform(scrollTo(), click());
-      waitForText("음성 안내를 읽었어요.");
-      NotificationManager manager = context.getSystemService(NotificationManager.class);
-      while (System.currentTimeMillis() < due.getTimeInMillis() + 25000) {
-        for (StatusBarNotification alarm : manager.getActiveNotifications()) {
-          if (!(elderId + ":walk").equals(alarm.getTag())) continue;
-          long delay = alarm.getPostTime() - due.getTimeInMillis();
-          assertTrue(delay >= 0 && delay <= 25000);
-          assertTrue(
-              alarm
-                  .getNotification()
-                  .extras
-                  .getCharSequence("android.text")
-                  .toString()
-                  .contains("저녁 산책"));
-          return;
-        }
-        SystemClock.sleep(300);
-      }
-      fail("변경 시각에 어르신 알림이 게시되지 않음");
     }
+    // 가족이 수정하기 전에 어르신 화면을 완전히 닫는다.
+    assertTrue(System.currentTimeMillis() < original.getTimeInMillis());
+    Log.i("LifeDeviceTest", "ELDER_READY");
+    NotificationManager manager = context.getSystemService(NotificationManager.class);
+    while (System.currentTimeMillis() < due.getTimeInMillis() + 25000) {
+      for (StatusBarNotification alarm : manager.getActiveNotifications()) {
+        if (!(elderId + ":walk").equals(alarm.getTag())) continue;
+        long delay = alarm.getPostTime() - due.getTimeInMillis();
+        assertTrue(delay >= 0 && delay <= 25000);
+        assertTrue(
+            alarm
+                .getNotification()
+                .extras
+                .getCharSequence("android.text")
+                .toString()
+                .contains("저녁 산책"));
+        try (ActivityScenario<MainActivity> reopened = ActivityScenario.launch(MainActivity.class)) {
+          waitForText("저녁 산책", 90);
+          waitForText(time);
+          onView(withText("안내 시작")).perform(scrollTo(), click());
+          onView(withText("다시 듣기")).perform(scrollTo(), click());
+          waitForText("음성 안내를 읽었어요.");
+        }
+        return;
+      }
+      SystemClock.sleep(300);
+    }
+    fail("변경 시각에 어르신 알림이 게시되지 않음");
   }
 
   @Test
@@ -154,7 +160,10 @@ public class FamilyDeviceTest {
       onView(withId(android.R.id.button1)).perform(click());
       onView(withText("저장")).perform(scrollTo(), click());
       waitForText("저녁 산책");
-      waitForText(LifeSchedule.dayKey(due) + " · " + time + " · 매일");
+      Calendar original = (Calendar) due.clone();
+      original.add(Calendar.MINUTE, -1);
+      waitForText(LifeSchedule.dayKey(original) + " · " + time + " · 매일");
+      assertTrue("가족 수정이 원래 알림 시각보다 늦음", System.currentTimeMillis() < original.getTimeInMillis());
     }
   }
 }

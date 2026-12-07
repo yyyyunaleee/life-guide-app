@@ -183,6 +183,7 @@ public class MainActivity extends AppCompatActivity {
       render();
       return;
     }
+    if (uid.equals(target)) ElderReminderSync.start(this);
     shared = new FirebaseLifeSchedules(app, target);
     sharedStatus = "공유 일정을 불러오는 중";
     render();
@@ -196,19 +197,8 @@ public class MainActivity extends AppCompatActivity {
                 cloudUpdate = "공유 일정이 갱신됐어요.";
               sharedSchedules = items;
               sharedStatus = error;
-              if (items != null && uid.equals(cloudOwner())) mirrorOwnerSchedules(uid, items);
               render();
             });
-  }
-
-  private void mirrorOwnerSchedules(String uid, List<LifeSchedule> items) {
-    ScheduleStore mirror = new ScheduleStore(this, uid);
-    List<LifeSchedule> previous = mirror.all();
-    Set<LifeSchedule> received = new HashSet<>(items), old = new HashSet<>(previous);
-    for (LifeSchedule item : previous)
-      if (!received.contains(item)) Reminders.cancel(this, item.id, uid);
-    mirror.replace(items);
-    for (LifeSchedule item : items) if (!old.contains(item)) Reminders.schedule(this, item, uid);
   }
 
   private void render() {
