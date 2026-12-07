@@ -25,6 +25,10 @@ jobs:
             bash .github/run-alarm-test.sh
             bash .github/offline-alarm.sh
   exceptions:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [close, reboot, reboot-and-close]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -38,4 +42,4 @@ jobs:
         with:
           api-level: 33
           arch: x86_64
-          script: bash .github/alarm-exceptions.sh
+          script: bash .github/alarm-exceptions.sh ${{ matrix.scenario }}

@@ -1,5 +1,6 @@
 set -eu
-trap 'adb shell dumpsys alarm | grep -F com.example.mci_project | tail -35 || true; adb shell cmd notification list; adb shell run-as com.example.mci_project cat shared_prefs/life_guide.xml || true; adb logcat -d -s AndroidRuntime AlarmManager ActivityManager | grep -E "mci_project|FATAL" | tail -45 || true' ERR
+scenario=${1:?scenario required}
+trap 'adb shell dumpsys alarm | grep -F com.example.mci_project | tail -35 || true; adb shell cmd notification list; adb shell dumpsys notification --noredact | grep -E "restart-test|com.example.mci_project" | tail -40 || true; adb shell dumpsys package com.example.mci_project | grep POST_NOTIFICATIONS || true; adb shell run-as com.example.mci_project cat shared_prefs/life_guide.xml || true; adb logcat -d -s AndroidRuntime AlarmManager ActivityManager | grep -E "mci_project|FATAL" | tail -45 || true' ERR
 pkg=com.example.mci_project
 runner="$pkg.test/androidx.test.runner.AndroidJUnitRunner"
 ./gradlew :app:installDebug :app:installDebugAndroidTest
@@ -18,20 +19,25 @@ run_test -e due "$((due * 1000))" -e class "$pkg.AlarmExceptionTest#prepareSched
 adb shell am start -W -n "$pkg/.MainActivity"
 adb shell input keyevent KEYCODE_BACK
 adb shell run-as "$pkg" cat shared_prefs/life_guide.xml | grep restart-test
-adb reboot
-timeout 120 adb wait-for-device
-for attempt in {1..120}; do
-  if [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi
-  sleep 1
-done
-adb shell input keyevent 82
+if [[ "$scenario" != close ]]; then
+  adb reboot
+  timeout 120 adb wait-for-device
+  for attempt in {1..120}; do
+    if [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi
+    sleep 1
+  done
+  adb shell input keyevent 82
+fi
 # 일반 종료 뒤 백그라운드 프로세스도 없어진 상태에서 예약 알림을 기다린다.
-adb shell am start -W -n "$pkg/.MainActivity"
-adb shell input keyevent KEYCODE_BACK
-sleep 3
-adb shell am kill "$pkg"
-sleep 2
-test -z "$(adb shell pidof "$pkg" || true)"
+if [[ "$scenario" != reboot ]]; then
+  adb shell am start -W -n "$pkg/.MainActivity"
+  adb shell input keyevent KEYCODE_BACK
+  sleep 3
+  adb shell am kill "$pkg"
+  sleep 2
+  test -z "$(adb shell pidof "$pkg" || true)"
+fi
+adb shell dumpsys alarm | grep -F REMINDER_FIRE || true
 now=$(adb shell date +%s | tr -d '\r')
 test "$now" -lt "$due"
 while [[ $(adb shell date +%s | tr -d '\r') -lt "$due" ]]; do sleep 2; done
